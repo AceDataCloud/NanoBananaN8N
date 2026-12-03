@@ -21,6 +21,7 @@ export function buildRequest(
     "nano-banana",
     "nano-banana-2-lite",
     "nano-banana-2",
+    "nano-banana-2.1",
     "nano-banana-pro",
     "nano-banana:official",
     "nano-banana-2-lite:official",
@@ -40,6 +41,7 @@ export function buildRequest(
     prompt: requiredText(get("prompt"), "Prompt"),
     count: integer(get("count", 1), "Number of Images", 1, 4),
     aspect_ratio: choice(get("aspectRatio", "1:1"), "Aspect Ratio", [
+      "auto",
       "1:1",
       "3:2",
       "2:3",

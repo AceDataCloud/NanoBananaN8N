@@ -91,7 +91,10 @@ test("task states distinguish acknowledgment, processing, success and failure", 
     taskResult({
       id: "a",
       finished_at: 1,
-      response: { data: [{ url: "https://example.com/a.png" }] },
+      response: {
+        success: true,
+        data: [{ image_url: "https://example.com/a.png" }],
+      },
     }).status,
     "succeeded",
   );
@@ -103,17 +106,18 @@ test("task states distinguish acknowledgment, processing, success and failure", 
     }).status,
     "failed",
   );
-  const voice = taskResult({
+  const missingImage = taskResult({
     id: "a",
     finished_at: 1,
     response: {
-      audio_url: "https://example.com/a.mp3",
+      success: true,
+      data: [],
       cost: { amount: 1, currency: "credit" },
     },
   });
-  assert.equal(voice.status, "succeeded");
-  assert.equal(voice.data.audio_url, "https://example.com/a.mp3");
-  assert.equal(voice.cost.amount, 1);
+  assert.equal(missingImage.status, "failed");
+  assert.equal(missingImage.error.code, "missing_image");
+  assert.equal(missingImage.cost.amount, 1);
 });
 test("query emits failed task data instead of treating it as a successful generation", async () => {
   const ctx = context(
@@ -252,5 +256,62 @@ test("image count is bounded and references are required for edit", async () => 
     const ctx = context({ ...create, ...invalid }, []);
     await assert.rejects(node.execute.call(ctx));
     assert.equal(ctx.calls.length, 0);
+  }
+});
+
+test("the 2.1 model and automatic aspect ratio survive request preparation", async () => {
+  const ctx = context(
+    { ...create, model: "nano-banana-2.1", aspectRatio: "auto" },
+    [{ task_id: "new" }],
+  );
+  await node.execute.call(ctx);
+  assert.equal(ctx.calls[0].body.model, "nano-banana-2.1");
+  assert.equal(ctx.calls[0].body.aspect_ratio, "auto");
+});
+
+test("unfinished previews remain pending and finished tasks need an image", () => {
+  const pending = taskResult({
+    id: "a",
+    finished_at: null,
+    response: {
+      success: true,
+      data: [{ image_url: "https://example.com/preview.png" }],
+    },
+  });
+  assert.equal(pending.status, "processing");
+  assert.equal(pending.data, null);
+  const missing = taskResult({
+    id: "a",
+    finished_at: 1,
+    response: { success: true, data: [] },
+  });
+  assert.equal(missing.status, "failed");
+  assert.equal(missing.error.code, "missing_image");
+  const done = taskResult({
+    id: "a",
+    finished_at: 1,
+    response: {
+      success: true,
+      data: [{ image_url: "https://example.com/final.png" }],
+    },
+  });
+  assert.equal(done.status, "succeeded");
+});
+
+test("task lookups reject wrong or duplicate returned IDs", async () => {
+  for (const [parameters, response] of [
+    [{ operation: "get", taskId: "requested" }, { id: "other" }],
+    [
+      { operation: "get", taskId: "requested" },
+      { id: "requested", response: { task_id: "other" } },
+    ],
+    [
+      { operation: "getMany", taskIds: "a,b" },
+      { items: [{ id: "a" }, { id: "a" }] },
+    ],
+  ]) {
+    const ctx = context({ resource: "task", ...parameters }, [response]);
+    await assert.rejects(node.execute.call(ctx), /different|duplicate/i);
+    assert.equal(ctx.calls.length, 1);
   }
 });

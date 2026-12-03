@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Add Nano Banana 2.1 and automatic aspect ratio from the public image contract.
+- Keep unfinished previews pending, require an image for completed success and reject mismatched or duplicate task IDs.
+
 ## 0.1.5
 
 - Clarify how to create the first API key from the General application card.
