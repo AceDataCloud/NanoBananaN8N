@@ -18,7 +18,7 @@ Maintained by **Ace Data Cloud**, connecting to **AceDataCloud's API**. This is 
 
 ## Installation
 
-In self-hosted n8n, open **Settings → Community nodes → Install**, enter `@acedatacloud/n8n-nodes-nano-banana`, review the package and install. To reproduce this release exactly, use `@acedatacloud/n8n-nodes-nano-banana@0.1.2`.
+In self-hosted n8n, open **Settings → Community nodes → Install**, enter `@acedatacloud/n8n-nodes-nano-banana`, review the package and install. To reproduce this release exactly, use `@acedatacloud/n8n-nodes-nano-banana@0.1.6`.
 
 See [n8n's installation guide](https://docs.n8n.io/integrations/community-nodes/installation-and-management/). n8n Cloud requires verified community nodes. npm publication and verification are separate; check the n8n node panel for current Cloud availability.
 
@@ -88,7 +88,7 @@ Generated through this node with `nano-banana` during live validation:
 
 ## Parameters and limits
 
-- Models: Nano Banana, Nano Banana 2 Lite, Nano Banana 2 and Nano Banana Pro, including their exposed `:official` variants.
+- Models: Nano Banana, Nano Banana 2 Lite, Nano Banana 2, Nano Banana 2.1 and Nano Banana Pro, including the `:official` variants listed by the API.
 - Image count: 1–4. Reference images are supplied one per line or as an expression returning an array. HTTP(S) and PNG/JPEG/WebP data URLs are accepted.
 - Nano Banana 2 Lite supports only 1K. Other model capabilities are governed by the current API documentation.
 - The API can return fewer successful images than requested. Use the final `data` and `cost`, not the requested count, to inspect results.
@@ -99,7 +99,7 @@ With **Simplify** enabled:
 
 - Generation returns `taskId`, `status: "submitted"`, `finished: false`, `successful: null` and `traceId`.
 - Task queries return `taskId`, `status` (`processing`, `succeeded` or `failed`), `finished`, `successful`, `data`, `error`, `traceId` and `cost`.
-- Final media URLs are inside `data`. Fish TTS responses with a top-level `audio_url` are exposed as `data.audio_url`.
+- Final image URLs are inside `data`. Unfinished previews stay pending; a completed task without an image is reported as failed.
 - A submission acknowledgment is not a finished result. Continue only when `finished` is true and `successful` is true.
 
 Disable **Simplify** to receive the API response unchanged. Batch queries emit one item per task, preserving the relationship to the originating n8n input item.

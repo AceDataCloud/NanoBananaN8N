@@ -149,6 +149,10 @@ export const properties: INodeProperties[] = [
         "value": "nano-banana-2"
       },
       {
+        "name": "nano-banana-2.1",
+        "value": "nano-banana-2.1"
+      },
+      {
         "name": "nano-banana-2-lite",
         "value": "nano-banana-2-lite"
       },
@@ -253,6 +257,10 @@ export const properties: INodeProperties[] = [
       {
         "name": "9:16",
         "value": "9:16"
+      },
+      {
+        "name": "Auto",
+        "value": "auto"
       }
     ]
   },
