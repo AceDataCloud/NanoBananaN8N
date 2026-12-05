@@ -315,3 +315,65 @@ test("task lookups reject wrong or duplicate returned IDs", async () => {
     assert.equal(ctx.calls.length, 1);
   }
 });
+
+test("batch query reports missing tasks instead of silently dropping them", async () => {
+  for (const items of [[], [{ id: "first" }], [{ id: "first" }, null]]) {
+    const ctx = context(
+      {
+        resource: "task",
+        operation: "getMany",
+        taskIds: "first,second",
+        simplify: true,
+      },
+      [{ items }],
+    );
+    await assert.rejects(node.execute.call(ctx), /not found/i);
+    assert.equal(ctx.calls.length, 1);
+  }
+});
+
+test("batch query accepts complete results in any order", async () => {
+  const ctx = context(
+    { resource: "task", operation: "getMany", taskIds: "a,b" },
+    [{ items: [{ id: "b" }, { id: "a" }] }],
+  );
+  const [items] = await node.execute.call(ctx);
+  assert.deepEqual(items.map((item) => item.json.taskId), ["b", "a"]);
+  assert.ok(items.every((item) => item.pairedItem.item === 0));
+});
+
+test("duplicate input task IDs are rejected before the request", async () => {
+  for (const taskIds of [
+    "first,first",
+    "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA,aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  ]) {
+    const ctx = context({ resource: "task", operation: "getMany", taskIds }, []);
+    await assert.rejects(node.execute.call(ctx), /duplicate/i);
+    assert.equal(ctx.calls.length, 0);
+  }
+});
+
+test("different case-sensitive non-UUID task IDs remain distinct", async () => {
+  const ctx = context(
+    { resource: "task", operation: "getMany", taskIds: "a,A" },
+    [{ items: [{ id: "a" }, { id: "A" }] }],
+  );
+  const [items] = await node.execute.call(ctx);
+  assert.deepEqual(items.map((item) => item.json.taskId), ["a", "A"]);
+});
+
+test("an incomplete raw batch can continue to the next input on error", async () => {
+  const ctx = context(
+    [
+      { resource: "task", operation: "getMany", taskIds: "a,b", simplify: false },
+      { resource: "task", operation: "getMany", taskIds: "c", simplify: false },
+    ],
+    [{ items: [{ id: "a" }] }, { items: [{ id: "c" }] }],
+    { count: 2, continueOnFail: true },
+  );
+  const [items] = await node.execute.call(ctx);
+  assert.match(items[0].json.error, /not found/i);
+  assert.deepEqual(items[0].pairedItem, { item: 0 });
+  assert.equal(items[1].json.id, "c");
+  assert.deepEqual(items[1].pairedItem, { item: 1 });
+});
