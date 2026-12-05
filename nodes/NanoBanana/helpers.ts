@@ -91,6 +91,12 @@ export function taskIds(value: unknown): string[] {
     .filter(Boolean);
   if (!ids.length || ids.length > 50)
     throw new Error("Provide between 1 and 50 task IDs");
+  if (
+    ids.some((id, index) =>
+      ids.slice(0, index).some((other) => sameTaskId(id, other)),
+    )
+  )
+    throw new Error("Duplicate task IDs are not supported");
   return ids;
 }
 export function callback(options: IDataObject, body: IDataObject): void {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- Report missing batch task results instead of silently omitting requested IDs.
+- Reject duplicate task IDs before querying and preserve case-sensitive non-UUID IDs.
+
 ## 0.1.6
 
 - Add Nano Banana 2.1 and automatic aspect ratio from the public image contract.
